@@ -29,30 +29,26 @@
   function openDay(dow) { return dow === 5 || dow === 6 || dow === 0; }
   function status() {
     var n = nowAR(), dow = n.getDay(), h = n.getHours() + n.getMinutes() / 60;
-    if (openDay(dow) && h >= 10 && h < 17) return { open: true, text: "Abierto ahora · hasta las 17 h" };
-    if (openDay(dow) && h < 10) return { open: false, text: "Hoy abrimos a las 10 h" };
+    if (openDay(dow) && h >= 10 && h < 17) return { open: true, text: "Abierto · hasta las 17 h" };
+    if (openDay(dow) && h < 10) return { open: false, text: "Cerrado · hoy abrimos a las 10 h" };
     var add = 1; while (!openDay((dow + add) % 7)) add++;
     var next = DAYS[(dow + add) % 7];
-    return { open: false, text: (add === 1 ? "Abrimos mañana" : "Abrimos el " + next) + " a las 10 h" };
+    return { open: false, text: "Cerrado · " + (add === 1 ? "abrimos mañana" : "abrimos el " + next) + " a las 10 h" };
   }
   var st = status();
   document.querySelectorAll("[data-status]").forEach(function (el) { el.textContent = st.text; });
-  var tb = document.querySelector(".topbar"); if (tb) tb.classList.toggle("closed", !st.open);
-  document.querySelectorAll(".topbar,.beach").forEach(function (el) { el.classList.toggle("closed", !st.open); });
+  document.querySelectorAll(".open-pill").forEach(function (el) { el.classList.toggle("closed", !st.open); });
 
-  // Clima en el complejo (Open-Meteo, sin clave). Si falla, se oculta solo ese dato
-  var card = document.querySelector("[data-beach]");
-  if (card) {
-    card.hidden = false;
-    if (window.fetch) {
-      fetch("https://api.open-meteo.com/v1/forecast?latitude=-38.72&longitude=-59.05&current=temperature_2m,weather_code,wind_speed_10m&timezone=America%2FArgentina%2FBuenos_Aires")
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var c = d && d.current; if (!c) return;
-          var SKY = { 0: "Despejado", 1: "Mayormente despejado", 2: "Parcialmente nublado", 3: "Nublado", 45: "Niebla", 48: "Niebla", 51: "Llovizna", 53: "Llovizna", 55: "Llovizna", 61: "Lluvia", 63: "Lluvia", 65: "Lluvia fuerte", 80: "Chaparrones", 81: "Chaparrones", 82: "Chaparrones", 95: "Tormenta", 96: "Tormenta", 99: "Tormenta" };
-          var t = card.querySelector('[data-b="air"]'); if (t) t.textContent = Math.round(c.temperature_2m) + "° · " + (SKY[c.weather_code] || ""); var cell = card.querySelector("[data-air]"); if (cell) cell.hidden = false;
-        }).catch(function () {});
-    }
+  // Temperatura en el complejo (Open-Meteo, sin clave). Si falla, no se muestra
+  var temp = document.querySelector(".hero-temp");
+  if (temp && window.fetch) {
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=-38.72&longitude=-59.05&current=temperature_2m&timezone=America%2FArgentina%2FBuenos_Aires")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var c = d && d.current; if (!c || typeof c.temperature_2m !== "number") return;
+        temp.querySelector("b").textContent = Math.round(c.temperature_2m) + "°";
+        temp.hidden = false;
+      }).catch(function () {});
   }
 
   // Header sólido al hacer scroll y barra móvil
